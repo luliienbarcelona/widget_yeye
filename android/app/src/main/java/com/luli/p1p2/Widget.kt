@@ -187,10 +187,9 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art, pag
                         Image(ImageProvider(art.perra), "La perrita", GlanceModifier.fitHeight(art.perra, 34), contentScale = ContentScale.Fit)
                     }
                     Spacer(GlanceModifier.height(4.dp))
-                    // Racha, la hora de Luli y su estado
-                    Text("🔥 " + (snap?.racha ?: 0) + if (snap?.racha == 1) " día seguido" else " seguidas", style = txt(SOFT, 12))
-                    snap?.hora()?.let { Text("🕐 $it allá", style = txt(SOFT, 12)) }
-                    snap?.estadoTxt()?.let { Text(it, style = txt(SOFT, 12), maxLines = 1) }
+                    // La hora de Luli y su estado, en un solo renglón
+                    val sobre = listOfNotNull(snap?.hora()?.let { "$it allá" }, snap?.estadoTxt()).joinToString(" · ")
+                    if (sobre.isNotEmpty()) Text(sobre, style = txt(SOFT, 12), maxLines = 1)
                 }
             }
             Spacer(GlanceModifier.height(10.dp))
@@ -256,6 +255,11 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art, pag
                         Text(if (both) HEART_FULL else HEART_EMPTY, style = txt(if (day.isAfter(today)) FADED else PINK, 15))
                         Text(letra, style = txt(SOFT, 11))
                     }
+                }
+                // La racha va con los corazones, que es de donde sale
+                Column(GlanceModifier.width(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🔥", style = txt(GOLD, 13))
+                    Text("${snap?.racha ?: 0}", style = txt(GOLD, 11, bold = true))
                 }
                 Spacer(GlanceModifier.defaultWeight())
                 Pill(sent, heart)
