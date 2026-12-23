@@ -30,6 +30,8 @@ button,.pick{min-height:44px;font:600 16px Inter,sans-serif;border-radius:999px;
 .muted{color:var(--soft);font-size:14px}
 .msg{font-size:14px;min-height:20px}.ok{color:#9BE7B0}.bad{color:#FF9DA8}
 img.sprite{image-rendering:pixelated;width:64px;height:120px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:40px;padding:8px 14px;border-radius:999px;border:2px solid #F4F1FF55;background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}.chip.on{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.album figure{margin:0;background:var(--bg);border:2px solid #F4F1FF33;padding:8px;display:flex;flex-direction:column;gap:6px}.album img{width:100%;height:auto;display:block}.album figcaption{font-size:14px}.who-luli{color:var(--gold)}.who-yeye{color:var(--pink)}
 #preview{max-width:120px;max-height:120px;border:2px solid var(--ink);display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -54,7 +56,25 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
 
   <section class="box" id="last">
     <h2>Lo último de Yeye</h2>
+    <div id="herInfo" class="muted"></div>
     <div id="lastNote" class="muted">Cargando…</div>
+    <div id="racha" style="font-family:'Pixelify Sans',sans-serif;font-size:20px;color:var(--gold)"></div>
+  </section>
+
+  <section class="box">
+    <h2>¿Cómo estás?</h2>
+    <p class="muted" style="margin:0">Yeye lo ve en su widget.</p>
+    <div class="chips" id="estados"></div>
+    <div class="msg" id="estMsg"></div>
+  </section>
+
+  <section class="box">
+    <h2>Pregunta del día</h2>
+    <p id="pregunta" style="margin:0;font-size:18px">Cargando…</p>
+    <input type="text" id="respuesta" maxlength="80" placeholder="Tu respuesta">
+    <button class="go" id="sendResp">Responder</button>
+    <div id="suResp" class="muted"></div>
+    <div class="msg" id="respMsg"></div>
   </section>
 
   <section class="box">
@@ -85,6 +105,15 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
     <div class="msg" id="memMsg"></div>
   </section>
 
+  <section class="box">
+    <h2>Nuestras notitas</h2>
+    <p class="muted" style="margin:0">Todo lo que se mandaron, de la más nueva a la más vieja.</p>
+    <button class="quiet" id="openAlbum">Ver el álbum</button>
+    <div class="album" id="album"></div>
+    <button class="quiet" id="moreAlbum" hidden>Ver más</button>
+    <div class="msg" id="albumMsg"></div>
+  </section>
+
   <button class="quiet" id="changeKey" style="align-self:center">Cambiar clave</button>
 </main>
 
@@ -95,6 +124,9 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
   const $ = id => document.getElementById(id);
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
   let foto = null;
+  const ESTADOS = [["trabajando", "💼 Trabajando"], ["durmiendo", "😴 Durmiendo"], ["extrano", "🥺 Te extraño"], ["comiendo", "🍝 Comiendo"], ["calle", "🚶 En la calle"], ["tranqui", "🛋️ Tranqui"]];
+  const estadoTxt = id => (ESTADOS.find(e => e[0] === id) || [id, id])[1];
+  let albumAntes = null;
 
   const say = (id, text, ok) => { const el = $(id); el.textContent = text; el.className = "msg " + (ok ? "ok" : "bad"); };
   const key = () => store.get("p1p2_clave");
@@ -125,6 +157,17 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
       }
       $("meetNow").textContent = j.encuentro ? "Fecha guardada: " + new Date(j.encuentro + "T12:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "Sin fecha: el widget cuenta para el aniversario.";
       if (j.encuentro) $("fecha").value = j.encuentro;
+      // La hora en la casa de Yeye y su estado
+      const info = [];
+      if (j.zona) { try { info.push("Allá son las " + new Date().toLocaleTimeString("es-AR", { timeZone: j.zona, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })); } catch {} }
+      if (j.estado && Date.now() - Date.parse(j.estado.cambiado) < 12 * 3600e3) info.push(estadoTxt(j.estado.estado));
+      $("herInfo").textContent = info.join(" · ");
+      $("racha").textContent = j.racha > 0 ? "🔥 " + j.racha + (j.racha === 1 ? " día seguido" : " días seguidas") : "";
+      // La pregunta del día
+      const p = j.pregunta || {};
+      $("pregunta").textContent = p.texto || "";
+      if (p.mia) { $("respuesta").value = p.mia; $("sendResp").textContent = "Cambiar respuesta"; }
+      $("suResp").textContent = p.mia ? (p.suya ? "Yeye: " + p.suya : "Yeye todavía no contestó.") : (p.contesto ? "Yeye ya contestó. Respondé para ver lo que puso." : "");
     } catch { $("lastNote").textContent = "No se pudo cargar. Revisá la conexión."; }
   }
 
@@ -185,6 +228,54 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
     store.set("p1p2_clave", k); $("clave").value = ""; showSetup();
   });
   $("changeKey").addEventListener("click", () => { store.set("p1p2_clave", null); showSetup(); $("clave").focus(); });
+
+  // Estado rápido
+  $("estados").innerHTML = ESTADOS.map(([id, txt]) => '<button class="chip" data-id="' + id + '">' + txt + "</button>").join("");
+  $("estados").addEventListener("click", async e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tipo: "estado", autora: ME, estado: b.dataset.id }) });
+      if (!r.ok) throw new Error();
+      document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
+      say("estMsg", "Listo, Yeye lo va a ver en su widget.", true);
+    } catch { say("estMsg", "No se pudo guardar. Probá de nuevo.", false); }
+  });
+
+  // Pregunta del día
+  $("sendResp").addEventListener("click", async () => {
+    const t = $("respuesta").value.trim();
+    if (!t) { say("respMsg", "Escribí tu respuesta primero.", false); return; }
+    try { await post({ tipo: "respuesta", texto: t }); say("respMsg", "Respuesta guardada.", true); load(); } catch (err) { say("respMsg", err.message, false); }
+  });
+
+  // Álbum
+  async function album() {
+    if (!key()) { showSetup(); return; }
+    say("albumMsg", "Cargando…", true);
+    try {
+      const r = await fetch(API + "?album=1" + (albumAntes ? "&antes=" + encodeURIComponent(albumAntes) : ""), { headers: { "x-clave": key() } });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "No se pudo cargar");
+      for (const n of j.items) {
+        const f = document.createElement("figure");
+        if (n.foto) { const im = document.createElement("img"); im.src = n.foto; im.alt = "Foto"; im.loading = "lazy"; f.append(im); }
+        const c = document.createElement("figcaption");
+        const w = document.createElement("div"); w.className = "who-" + n.autora;
+        w.textContent = (n.autora === "luli" ? "Luli" : "Yeye") + " · " + new Date(n.creada).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+        const t = document.createElement("div"); t.textContent = n.texto || "";
+        c.append(w, t); f.append(c); $("album").append(f);
+      }
+      albumAntes = j.items.length ? j.items[j.items.length - 1].creada : albumAntes;
+      $("moreAlbum").hidden = j.items.length < 30;
+      $("openAlbum").hidden = true;
+      say("albumMsg", j.items.length || $("album").children.length ? "" : "Todavía no hay notitas.", true);
+    } catch (err) { say("albumMsg", err.message, false); }
+  }
+  $("openAlbum").addEventListener("click", album);
+  $("moreAlbum").addEventListener("click", album);
+
+  // Avisa la zona horaria de este teléfono, para que Yeye vea qué hora es acá
+  if (key()) { try { post({ tipo: "zona", zona: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {}); } catch {} }
 
   showSetup(); load();
 }
