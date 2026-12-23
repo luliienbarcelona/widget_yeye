@@ -212,7 +212,7 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art, pag
                             Box(GlanceModifier.size(36.dp).clickable(next), contentAlignment = Alignment.Center) {
                                 Text("▶", style = txt(GOLD, 16, bold = true))
                             }
-                            if (page == 0) Box(GlanceModifier.size(32.dp).clickable(open), contentAlignment = Alignment.Center) {
+                            Box(GlanceModifier.size(32.dp).clickable(open), contentAlignment = Alignment.Center) {
                                 Text("✎", style = txt(GOLD, 16, bold = true))
                             }
                         }
