@@ -43,7 +43,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:22px;line-height:1.5;color:v
 #letter.show{display:block;animation:rise .8s cubic-bezier(.2,1.2,.4,1)}
 @keyframes rise{from{transform:translateY(60px);opacity:0}}
 .dialog{position:relative;background:var(--face);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--drop);padding:22px 20px 20px}
-.hug{display:block;margin:-6px auto 14px;width:89px;height:191px}
+.scene{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:-6px 0 14px}.hug{display:block;width:89px;height:191px}.scene svg{display:block}.star{animation:blink 1.4s steps(2) infinite}
 .dialog h2{font-family:"Press Start 2P",monospace;font-size:13px;line-height:1.7;color:var(--gold);margin:0 0 14px}
 .dialog p{font-size:17px;line-height:1.55;margin:0 0 14px}
 .dialog .firma{color:var(--pink);font-weight:700;text-align:right;margin:4px 0 0}
@@ -100,7 +100,11 @@ h1{font-family:"Press Start 2P",monospace;font-size:22px;line-height:1.5;color:v
 
   <section id="letter" aria-live="polite">
     <div class="dialog">
-      <img class="hug px" src="hug.png" alt="Luli y Yeye abrazadas">
+      <div class="scene">
+        <span id="tree" role="img" aria-label="Arbolito de Navidad"></span>
+        <img class="hug px" src="hug.png" alt="Luli y Yeye abrazadas">
+        <span id="snowman" role="img" aria-label="Muñeco de nieve"></span>
+      </div>
       <h2>PARA YEYE ♥</h2>
       <div id="typed"></div>
       <button class="skip" id="skip">Mostrar todo</button>
@@ -130,6 +134,18 @@ const CARTA = [
 const FIRMA = "Te ama, tu esposa ♥";
 
 const $ = id => document.getElementById(id);
+
+// Arbolito y muñeco de nieve en pixeles (cada letra es un color)
+const COL = { G: "#3FB86B", D: "#2A8A4E", Y: "#FFD166", R: "#FF7AB0", B: "#8A5A3C", W: "#F4F1FF", S: "#CFCBE8", K: "#1B1840", H: "#4A4466", O: "#FF9F43" };
+const TREE = [".....Y.....", "....YYY....", ".....Y.....", "....GGG....", "...GGRGG...", "..GGGGGDG..", "....GGG....", "...GGGGG...", "..GGYGGGD..", ".GGGGGGRGD.", "...GGGGG...", "..GGGGGGG..", ".GRGGGYGGD.", "GGGGGGGGGDD", "....BBB....", "....BBB....", "..SSSSSSS.."];
+const SNOW = ["...HHH...", "...HHH...", "..RRRRR..", "..HHHHH..", "...WWW...", "..WKWKW..", "..WWOWW..", "...WWW...", ".RRRRRRR.", "..WRWWW..", ".WWWKWWW.", "WWWWWWWWS", "WWWWKWWWS", ".WWWWWWS.", "..SSSSS.."];
+function pix(rows, scale, starRows = 0) {
+  let r = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== ".") r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + COL[c] + '"' + (y < starRows ? ' class="star"' : "") + "/>"; }));
+  return '<svg viewBox="0 0 ' + rows[0].length + " " + rows.length + '" width="' + rows[0].length * scale + '" height="' + rows.length * scale + '" shape-rendering="crispEdges" aria-hidden="true">' + r + "</svg>";
+}
+$("tree").innerHTML = pix(TREE, 6, 3);
+$("snowman").innerHTML = pix(SNOW, 6);
 const gift = $("gift"), typed = $("typed");
 let opened = false, done = false, timer = null;
 
