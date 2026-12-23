@@ -75,7 +75,7 @@ private fun txt(color: Color, size: Int, bold: Boolean = false, mono: Boolean = 
     fontFamily = if (mono) FontFamily.Monospace else null,
 )
 
-private class Art(val digits: Bitmap, val luli: Bitmap, val ben: Bitmap, val perra: Bitmap)
+private class Art(val digits: Bitmap, val luli: Bitmap, val ben: Bitmap, val perra: Bitmap, val hug: Bitmap?)
 
 class P1P2Widget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -84,11 +84,13 @@ class P1P2Widget : GlanceAppWidget() {
         val snap = Store.load(context)
         val foto = Store.photo(context)
         val cd = countdown(snap)
+        // Los muñequitos reaccionan: abrazadas el día del encuentro, Luli caminando a menos de una semana
         val art = Art(
             Pixel.digits(cd.days.toString(), 10),
-            Pixel.sprite(context, R.drawable.luli, 4),
+            Pixel.sprite(context, if (cd.days <= 7) R.drawable.luli_walk else R.drawable.luli, 4),
             Pixel.sprite(context, R.drawable.ben, 4),
             Pixel.sprite(context, R.drawable.perra, 4),
+            if (cd.days == 0L) Pixel.sprite(context, R.drawable.hug, 2) else null,
         )
         provideContent { Content(snap, foto, cd, art) }
     }
@@ -116,7 +118,8 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(OTHER, style = txt(PINK, 14, bold = true, mono = true))
                 Spacer(GlanceModifier.defaultWeight())
-                Text("${cd.emoji} ${cd.days} ${cd.palabra}", style = txt(GOLD, 14, bold = true))
+                if ((snap?.racha ?: 0) > 0) Text("🔥${snap?.racha}  ", style = txt(GOLD, 13, bold = true))
+                Text(if (cd.days == 0L) "${cd.emoji} ¡hoy!" else "${cd.emoji} ${cd.days} ${cd.palabra}", style = txt(GOLD, 14, bold = true))
             }
             Spacer(GlanceModifier.height(6.dp))
             Text("$nota  ✎", modifier = GlanceModifier.fillMaxWidth().clickable(open), style = txt(INK, 14), maxLines = 3)
@@ -126,22 +129,40 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
             // Tamaño grande: contador, muñequitos, nota con foto, semana y botón
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(GlanceModifier.defaultWeight()) {
-                    Text("${cd.emoji} faltan", style = txt(SOFT, 13))
-                    Spacer(GlanceModifier.height(4.dp))
-                    Image(ImageProvider(art.digits), "${cd.days} ${cd.palabra}", GlanceModifier.fitHeight(art.digits, 44), contentScale = ContentScale.Fit)
-                    Spacer(GlanceModifier.height(4.dp))
-                    Text("${cd.palabra} ${cd.para}", style = txt(INK, 14, bold = true), maxLines = 2)
+                    if (cd.days == 0L) {
+                        Text(cd.emoji, style = txt(GOLD, 16))
+                        Text("¡Hoy!", style = txt(GOLD, 28, bold = true))
+                        Text(if (cd.viaje) "nos vemos" else "aniversario", style = txt(GOLD, 15, bold = true))
+                    } else {
+                        Text("${cd.emoji} faltan", style = txt(SOFT, 13))
+                        Spacer(GlanceModifier.height(4.dp))
+                        Image(ImageProvider(art.digits), "${cd.days} ${cd.palabra}", GlanceModifier.fitHeight(art.digits, 44), contentScale = ContentScale.Fit)
+                        Spacer(GlanceModifier.height(4.dp))
+                        Text("${cd.palabra} ${cd.para}", style = txt(INK, 14, bold = true), maxLines = 2)
+                    }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Image(ImageProvider(art.ben), "Ben", GlanceModifier.fitHeight(art.ben, 34), contentScale = ContentScale.Fit)
                         Spacer(GlanceModifier.width(4.dp))
-                        Image(ImageProvider(art.luli), OTHER, GlanceModifier.fitHeight(art.luli, 64), contentScale = ContentScale.Fit)
+                        val hug = art.hug
+                        if (hug != null) {
+                            Image(ImageProvider(hug), "Abrazadas", GlanceModifier.fitHeight(hug, 64), contentScale = ContentScale.Fit)
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                // Si hoy escribieron las dos, un corazoncito arriba de Luli
+                                if (snap?.both(today) == true) Text(HEART_FULL, style = txt(PINK, 13, bold = true))
+                                Image(ImageProvider(art.luli), OTHER, GlanceModifier.fitHeight(art.luli, if (snap?.both(today) == true) 50 else 64), contentScale = ContentScale.Fit)
+                            }
+                        }
                         Spacer(GlanceModifier.width(4.dp))
                         Image(ImageProvider(art.perra), "La perrita", GlanceModifier.fitHeight(art.perra, 34), contentScale = ContentScale.Fit)
                     }
                     Spacer(GlanceModifier.height(4.dp))
-                    Text(cd.fecha, style = txt(SOFT, 12))
+                    // Racha, la hora de Luli y su estado
+                    Text("🔥 ${snap?.racha ?: 0} seguidas", style = txt(SOFT, 12))
+                    snap?.hora()?.let { Text("🕐 $it allá", style = txt(SOFT, 12)) }
+                    snap?.estadoTxt()?.let { Text(it, style = txt(SOFT, 12), maxLines = 1) }
                 }
             }
             Spacer(GlanceModifier.height(10.dp))
@@ -162,6 +183,25 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
                         Spacer(GlanceModifier.width(8.dp))
                         Image(ImageProvider(foto), "Foto de $OTHER", GlanceModifier.size(84.dp), contentScale = ContentScale.Fit)
                     }
+                }
+            }
+            // Con más alto: la pregunta del día y el recuerdo del día
+            if (size.height >= 330.dp) {
+                val p = snap?.pregunta
+                if (p != null) {
+                    Spacer(GlanceModifier.height(8.dp))
+                    Column(GlanceModifier.fillMaxWidth().clickable(open)) {
+                        Text(
+                            "PREGUNTA DEL DÍA" + when { p.mia != null && p.suya != null -> ""; p.contesto -> " · $OTHER contestó"; else -> "" },
+                            style = txt(GOLD, 11, bold = true, mono = true),
+                        )
+                        Text(if (p.mia != null && p.suya != null) "$OTHER: ${p.suya}" else p.texto, style = txt(INK, 13), maxLines = 2)
+                    }
+                }
+                snap?.recuerdoDelDia()?.let { r ->
+                    Spacer(GlanceModifier.height(8.dp))
+                    Text("UN RECUERDO", style = txt(GOLD, 11, bold = true, mono = true))
+                    Text(r, style = txt(INK, 13), maxLines = 2)
                 }
             }
             Spacer(GlanceModifier.height(10.dp))

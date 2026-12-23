@@ -22,6 +22,19 @@ const val OTHER = "Luli"     // de quién son las notas que ve
 
 private val ES = Locale.forLanguageTag("es-AR")
 
+// Los estados rápidos: código, cómo lo ve quien lo pone, cómo lo ve la otra
+val ESTADOS = listOf(
+    Triple("trabajando", "💼 Trabajando", "💼 trabajando"),
+    Triple("durmiendo", "😴 Durmiendo", "😴 durmiendo"),
+    Triple("extrano", "🥺 Te extraño", "🥺 te extraña"),
+    Triple("comiendo", "🍝 Comiendo", "🍝 comiendo"),
+    Triple("calle", "🚶 En la calle", "🚶 en la calle"),
+    Triple("tranqui", "🛋️ Tranqui", "🛋️ tranqui"),
+)
+
+data class Pregunta(val texto: String, val mia: String?, val suya: String?, val contesto: Boolean)
+data class NotaAlbum(val autora: String, val texto: String?, val foto: String?, val creada: String)
+
 // Lo que devuelve la función de Supabase
 data class Snapshot(
     val texto: String?,
@@ -31,7 +44,29 @@ data class Snapshot(
     val aniversario: String,
     val dias: Map<String, List<String>>,
     val recuerdos: List<String>,
+    val zona: String?,
+    val estado: String?,
+    val estadoCambiado: String?,
+    val pregunta: Pregunta?,
+    val racha: Int,
 ) {
+    // La hora donde está Luli (si está en otra zona)
+    fun hora(): String? {
+        val z = zona?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: return null
+        if (z.rules == ZoneId.systemDefault().rules) return null
+        return java.time.ZonedDateTime.now(z).hour.toString() + " h"
+    }
+
+    // Su estado, si lo puso en las últimas 12 horas
+    fun estadoTxt(): String? {
+        val e = ESTADOS.find { it.first == estado } ?: return null
+        val t = estadoCambiado?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() } ?: return null
+        return if (ChronoUnit.HOURS.between(t, OffsetDateTime.now()) < 12) e.third else null
+    }
+
+    // Un recuerdo por día, el mismo todo el día
+    fun recuerdoDelDia(): String? = if (recuerdos.isEmpty()) null else recuerdos[(LocalDate.now().toEpochDay() % recuerdos.size).toInt()]
+
     val hayNota get() = texto != null || foto != null
     fun both(day: LocalDate) = dias[day.toString()].orEmpty().let { "luli" in it && "yeye" in it }
     fun mine(day: LocalDate) = ME in dias[day.toString()].orEmpty()
@@ -98,6 +133,13 @@ object Store {
             aniversario = j.str("aniversario") ?: "01-29",
             dias = dias,
             recuerdos = if (rec == null) emptyList() else List(rec.length()) { rec.getString(it) },
+            zona = j.str("zona"),
+            estado = j.optJSONObject("estado")?.str("estado"),
+            estadoCambiado = j.optJSONObject("estado")?.str("cambiado"),
+            pregunta = j.optJSONObject("pregunta")?.let { p ->
+                Pregunta(p.optString("texto"), p.str("mia"), p.str("suya"), p.optBoolean("contesto"))
+            },
+            racha = j.optInt("racha", 0),
         )
     }
 
@@ -105,7 +147,14 @@ object Store {
     fun refresh(ctx: Context) {
         val body = Api.get()
         val snap = parse(body)
-        prefs(ctx).edit().putString("data", body).commit()
+        val p = prefs(ctx)
+        // Aviso cuando Luli escribe algo nuevo (la primera vez solo se anota, sin avisar)
+        val visto = p.getString("visto", null)
+        if (snap.creada != null && snap.creada != visto) {
+            if (visto != null || p.getBoolean("iniciado", false)) Aviso.nota(ctx, snap)
+            p.edit().putString("visto", snap.creada).apply()
+        }
+        p.edit().putString("data", body).putBoolean("iniciado", true).commit()
         val f = photoFile(ctx)
         if (snap.foto != null) {
             Api.bitmap(snap.foto, 360)?.let { b -> f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 88, it) } }
@@ -129,6 +178,23 @@ object Api {
             val body = (if (ok) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
             if (!ok) throw Exception(errorOf(body))
             return body
+        } finally { c.disconnect() }
+    }
+
+    // El álbum de notitas de las dos, de a 30, de la más nueva a la más vieja
+    fun album(antes: String?): List<NotaAlbum> {
+        val q = if (antes == null) "" else "&antes=" + java.net.URLEncoder.encode(antes, "UTF-8")
+        val c = open("$API?album=1$q", "GET")
+        c.setRequestProperty("x-clave", BuildConfig.CLAVE)
+        try {
+            val ok = c.responseCode in 200..299
+            val body = (if (ok) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            if (!ok) throw Exception(if (c.responseCode == 401) "La clave no coincide" else errorOf(body))
+            val a = JSONObject(body).getJSONArray("items")
+            return List(a.length()) { i ->
+                val o = a.getJSONObject(i)
+                NotaAlbum(o.optString("autora"), o.str("texto")?.takeIf { it.isNotBlank() }, o.str("foto"), o.optString("creada"))
+            }
         } finally { c.disconnect() }
     }
 

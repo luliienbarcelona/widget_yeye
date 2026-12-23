@@ -1,5 +1,6 @@
 package com.luli.p1p2
 
+import android.Manifest
 import android.app.DatePickerDialog
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -73,6 +74,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Sync.schedule(this)
+        // Para avisarle cuando Luli escribe
+        if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Pink, background = Night, surface = Face)) { App() }
         }
@@ -99,6 +102,10 @@ private fun App() {
     var texto by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<Bitmap?>(null) }
     var recuerdo by remember { mutableStateOf("") }
+    var respuesta by remember { mutableStateOf("") }
+    var album by remember { mutableStateOf<List<NotaAlbum>?>(null) }
+    var albumMas by remember { mutableStateOf(false) }
+    var miEstado by remember { mutableStateOf<String?>(null) }
     var msg by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val luli = remember { Pixel.sprite(ctx, R.drawable.luli, 4).asImageBitmap() }
@@ -123,7 +130,22 @@ private fun App() {
         }
     }
 
-    LaunchedEffect(Unit) { act("") {} }
+    // Al abrir: avisa la zona horaria de Yeye (para que Luli vea su hora) y trae lo nuevo
+    LaunchedEffect(Unit) {
+        act("") { runCatching { Api.post(JSONObject().put("tipo", "zona").put("zona", java.time.ZoneId.systemDefault().id)) } }
+    }
+    LaunchedEffect(snap?.pregunta?.mia) { snap?.pregunta?.mia?.let { if (respuesta.isEmpty()) respuesta = it } }
+
+    fun cargarAlbum(mas: Boolean) {
+        val antes = if (mas) album?.lastOrNull()?.creada else null
+        scope.launch {
+            try {
+                val items = withContext(Dispatchers.IO) { Api.album(antes) }
+                album = if (mas) album.orEmpty() + items else items
+                albumMas = items.size == 30
+            } catch (e: Exception) { msg = e.message ?: "No se pudo cargar el álbum" }
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
@@ -176,6 +198,10 @@ private fun App() {
                     }
                 }
             }
+            // Su hora, su estado y la racha
+            val info = listOfNotNull(snap?.hora()?.let { "Allá son las $it" }, snap?.estadoTxt()).joinToString(" · ")
+            if (info.isNotEmpty()) Text(info, color = Soft, fontSize = 14.sp)
+            if ((snap?.racha ?: 0) > 0) Text("🔥 ${snap?.racha} ${if (snap?.racha == 1) "día seguido" else "días seguidas"}", color = Gold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             val on = snap?.mine(LocalDate.now()) == true
             Button(
                 onClick = {
@@ -185,6 +211,51 @@ private fun App() {
                 },
                 colors = pinkButton,
             ) { Text(if (on) "\u2665\uFE0E Te pensé hoy" else "\u2661\uFE0E Te pienso", fontWeight = FontWeight.Bold) }
+        }
+
+        Section("¿Cómo estás?") {
+            Text("$OTHER lo ve en su widget.", color = Soft, fontSize = 14.sp)
+            ESTADOS.chunked(2).forEach { fila ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    fila.forEach { (code, label, _) ->
+                        val sel = miEstado == code
+                        OutlinedButton(
+                            onClick = { act("Listo: $label") { Api.post(JSONObject().put("tipo", "estado").put("autora", ME).put("estado", code), withKey = false) }; miEstado = code },
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = if (sel) Pink else Color.Transparent, contentColor = if (sel) Night else Ink),
+                            modifier = Modifier.weight(1f),
+                        ) { Text(label, maxLines = 1) }
+                    }
+                }
+            }
+        }
+
+        Section("Pregunta del día") {
+            val p = snap?.pregunta
+            Text(p?.texto ?: "Cargando…", color = Ink, fontSize = 17.sp)
+            OutlinedTextField(
+                value = respuesta,
+                onValueChange = { respuesta = it.take(80) },
+                placeholder = { Text("Tu respuesta", color = Soft) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = fieldColors,
+                singleLine = true,
+            )
+            Button(
+                onClick = {
+                    val t = respuesta.trim()
+                    if (t.isEmpty()) msg = "Escribí tu respuesta primero." else act("Respuesta guardada") { Api.post(JSONObject().put("tipo", "respuesta").put("texto", t)) }
+                },
+                colors = pinkButton,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (p?.mia != null) "Cambiar respuesta" else "Responder", fontWeight = FontWeight.Bold) }
+            val estado = when {
+                p == null -> ""
+                p.mia != null && p.suya != null -> "$OTHER: ${p.suya}"
+                p.mia != null -> "$OTHER todavía no contestó."
+                p.contesto -> "$OTHER ya contestó. Respondé para ver lo que puso."
+                else -> ""
+            }
+            if (estado.isNotEmpty()) Text(estado, color = if (p?.suya != null) Pink else Soft, fontSize = 15.sp)
         }
 
         Section("La nota de hoy") {
@@ -247,7 +318,8 @@ private fun App() {
             }
         }
 
-        Section("Guardar un recuerdo") {
+        Section("Nuestros recuerdos") {
+            Text("Los ven las dos: cada día el widget muestra uno.", color = Soft, fontSize = 14.sp)
             OutlinedTextField(
                 value = recuerdo,
                 onValueChange = { recuerdo = it.take(80) },
@@ -266,6 +338,47 @@ private fun App() {
                 colors = pinkButton,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Guardar recuerdo", fontWeight = FontWeight.Bold) }
+            snap?.recuerdos?.forEach { r ->
+                Row {
+                    Spacer(Modifier.width(3.dp).heightIn(min = 22.dp).background(Pink))
+                    Spacer(Modifier.width(10.dp))
+                    Text(r, color = Ink, fontSize = 15.sp)
+                }
+            }
         }
+
+        Section("Nuestras notitas") {
+            Text("Todo lo que se mandaron, de la más nueva a la más vieja.", color = Soft, fontSize = 14.sp)
+            val a = album
+            if (a == null) {
+                OutlinedButton(onClick = { cargarAlbum(false) }, colors = goldOutline, modifier = Modifier.fillMaxWidth()) { Text("Ver el álbum") }
+            } else {
+                if (a.isEmpty()) Text("Todavía no hay notitas.", color = Soft)
+                a.forEach { n -> AlbumItem(n) }
+                if (albumMas) OutlinedButton(onClick = { cargarAlbum(true) }, colors = goldOutline, modifier = Modifier.fillMaxWidth()) { Text("Ver más") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumItem(n: NotaAlbum) {
+    var img by remember(n.creada) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(n.foto) { n.foto?.let { url -> img = withContext(Dispatchers.IO) { Api.bitmap(url, 720) } } }
+    val cuando = runCatching {
+        java.time.OffsetDateTime.parse(n.creada).atZoneSameInstant(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm", java.util.Locale.forLanguageTag("es-AR")))
+    }.getOrDefault("")
+    Column(
+        Modifier.fillMaxWidth().background(Night).border(2.dp, Color(0x33F4F1FF)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row {
+            Text(if (n.autora == ME) "Vos" else OTHER, color = if (n.autora == ME) Gold else Pink, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Spacer(Modifier.width(8.dp))
+            Text(cuando, color = Soft, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+        }
+        n.texto?.let { Text(it, color = Ink, fontSize = 15.sp) }
+        img?.let { Image(it.asImageBitmap(), "Foto", Modifier.fillMaxWidth().heightIn(max = 300.dp), contentScale = ContentScale.Fit) }
     }
 }
