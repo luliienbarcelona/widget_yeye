@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">P1 + P2</string>
+    <string name="widget_desc">La notita de Luli, el contador y los perritos</string>
+</resources>

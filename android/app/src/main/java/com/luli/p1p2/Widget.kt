@@ -1,0 +1,229 @@
+package com.luli.p1p2
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
+import androidx.glance.action.Action
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionStartActivity
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontFamily
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+
+private val NIGHT = Color(0xFF1B1840)
+private val FACE = Color(0xFF2A2563)
+private val INK = Color(0xFFF4F1FF)
+private val SOFT = Color(0xB3F4F1FF)
+private val PINK = Color(0xFFFF7AB0)
+private val GOLD = Color(0xFFFFD166)
+
+private fun txt(color: Color, size: Int, bold: Boolean = false, mono: Boolean = false) = TextStyle(
+    color = ColorProvider(color),
+    fontSize = size.sp,
+    fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+    fontFamily = if (mono) FontFamily.Monospace else null,
+)
+
+private class Art(val digits: Bitmap, val luli: Bitmap, val ben: Bitmap, val perra: Bitmap)
+
+class P1P2Widget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val snap = Store.load(context)
+        val foto = Store.photo(context)
+        val cd = countdown(snap)
+        val art = Art(
+            Pixel.digits(cd.days.toString(), 10),
+            Pixel.sprite(context, R.drawable.luli, 4),
+            Pixel.sprite(context, R.drawable.ben, 4),
+            Pixel.sprite(context, R.drawable.perra, 4),
+        )
+        provideContent { Content(snap, foto, cd, art) }
+    }
+}
+
+// Alto en dp manteniendo la proporción del bitmap
+private fun GlanceModifier.fitHeight(b: Bitmap, h: Int) = this.size((h * b.width / b.height).dp, h.dp)
+
+@Composable
+private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
+    val size = LocalSize.current
+    val today = LocalDate.now()
+    val sent = snap?.mine(today) == true
+    val nota = when {
+        snap == null -> "Cargando…"
+        !snap.hayNota -> "Todavía no te escribió"
+        else -> snap.texto ?: "Te mandó una foto"
+    }
+    val open = actionStartActivity<MainActivity>()
+    val heart = actionRunCallback<HeartAction>()
+
+    Column(GlanceModifier.fillMaxSize().background(NIGHT).padding(14.dp)) {
+        if (size.height < 200.dp) {
+            // Tamaño chico: contador, nota y botón
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(OTHER, style = txt(PINK, 14, bold = true, mono = true))
+                Spacer(GlanceModifier.defaultWeight())
+                Text("${cd.emoji} ${cd.days} ${cd.palabra}", style = txt(GOLD, 14, bold = true))
+            }
+            Spacer(GlanceModifier.height(6.dp))
+            Text("$nota  ✎", modifier = GlanceModifier.fillMaxWidth().clickable(open), style = txt(INK, 14), maxLines = 3)
+            Spacer(GlanceModifier.defaultWeight())
+            Pill(sent, heart)
+        } else {
+            // Tamaño grande: contador, muñequitos, nota con foto, semana y botón
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(GlanceModifier.defaultWeight()) {
+                    Text("${cd.emoji} faltan", style = txt(SOFT, 13))
+                    Spacer(GlanceModifier.height(4.dp))
+                    Image(ImageProvider(art.digits), "${cd.days} ${cd.palabra}", GlanceModifier.fitHeight(art.digits, 44), contentScale = ContentScale.Fit)
+                    Spacer(GlanceModifier.height(4.dp))
+                    Text("${cd.palabra} ${cd.para}", style = txt(INK, 14, bold = true), maxLines = 2)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Image(ImageProvider(art.ben), "Ben", GlanceModifier.fitHeight(art.ben, 34), contentScale = ContentScale.Fit)
+                        Spacer(GlanceModifier.width(4.dp))
+                        Image(ImageProvider(art.luli), OTHER, GlanceModifier.fitHeight(art.luli, 64), contentScale = ContentScale.Fit)
+                        Spacer(GlanceModifier.width(4.dp))
+                        Image(ImageProvider(art.perra), "La perrita", GlanceModifier.fitHeight(art.perra, 34), contentScale = ContentScale.Fit)
+                    }
+                    Spacer(GlanceModifier.height(4.dp))
+                    Text(cd.fecha, style = txt(SOFT, 12))
+                }
+            }
+            Spacer(GlanceModifier.height(10.dp))
+            // La caja de diálogo: tocarla abre la app para responder
+            Box(GlanceModifier.fillMaxWidth().defaultWeight().background(INK).padding(3.dp).clickable(open)) {
+                Row(GlanceModifier.fillMaxSize().background(FACE).padding(10.dp)) {
+                    Column(GlanceModifier.defaultWeight()) {
+                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(OTHER, style = txt(PINK, 13, bold = true, mono = true))
+                            Text("  " + (snap?.cuando() ?: ""), style = txt(SOFT, 12, mono = true))
+                            Spacer(GlanceModifier.defaultWeight())
+                            Text("✎", style = txt(GOLD, 16, bold = true))
+                        }
+                        Spacer(GlanceModifier.height(4.dp))
+                        Text(nota, style = txt(if (snap?.hayNota == true) INK else SOFT, 14), maxLines = 4)
+                    }
+                    if (foto != null) {
+                        Spacer(GlanceModifier.width(8.dp))
+                        Image(ImageProvider(foto), "Foto de $OTHER", GlanceModifier.size(84.dp), contentScale = ContentScale.Fit)
+                    }
+                }
+            }
+            Spacer(GlanceModifier.height(10.dp))
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val week = (6 downTo 0).joinToString(" ") { if (snap?.both(today.minusDays(it.toLong())) == true) "♥" else "♡" }
+                Text(week, style = txt(PINK, 15))
+                Spacer(GlanceModifier.defaultWeight())
+                Pill(sent, heart)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pill(sent: Boolean, action: Action) {
+    Box(
+        GlanceModifier.background(PINK).cornerRadius(20.dp).padding(horizontal = 16.dp, vertical = 8.dp).clickable(action),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (sent) "♥ Te pensé" else "♡ Te pienso", style = txt(NIGHT, 14, bold = true))
+    }
+}
+
+// "Te pienso" desde el widget: un toque lo manda, otro lo saca
+class HeartAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        withContext(Dispatchers.IO) {
+            val today = LocalDate.now()
+            val on = Store.load(context)?.mine(today) == true
+            runCatching {
+                Api.post(JSONObject().put("tipo", "corazon").put("autora", ME).put("dia", today.toString()).put("quitar", on), withKey = false)
+                Store.refresh(context)
+            }
+        }
+        P1P2Widget().updateAll(context)
+    }
+}
+
+class P1P2Receiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = P1P2Widget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        Sync.schedule(context)
+        Sync.now(context)
+    }
+}
+
+// Cada 15 minutos (lo mínimo que permite Android) trae lo nuevo de Supabase
+class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result = try {
+        withContext(Dispatchers.IO) { Store.refresh(applicationContext) }
+        P1P2Widget().updateAll(applicationContext)
+        Result.success()
+    } catch (e: Exception) {
+        Result.retry()
+    }
+}
+
+object Sync {
+    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    fun schedule(ctx: Context) {
+        val req = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).setConstraints(online).build()
+        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("p1p2-sync", ExistingPeriodicWorkPolicy.KEEP, req)
+    }
+
+    fun now(ctx: Context) {
+        WorkManager.getInstance(ctx).enqueue(OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build())
+    }
+}
