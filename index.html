@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player 1 + Player 2</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="P1 + P2">
+<meta name="theme-color" content="#1B1840">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1B1840;--face:#2A2563;--ink:#F4F1FF;--soft:#F4F1FFB3;--pink:#FF7AB0;--gold:#FFD166;--drop:#0B0920;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;margin:0;line-height:1.1}
+h1{font-size:34px}h2{font-size:22px;color:var(--gold)}
+.box{border:3px solid var(--ink);background:var(--face);box-shadow:5px 5px 0 var(--drop);padding:16px;display:flex;flex-direction:column;gap:12px}
+textarea,input[type=text],input[type=date],input[type=password]{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:2px solid #F4F1FF55;border-radius:8px;padding:12px}
+textarea{min-height:96px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--gold);outline-offset:2px}
+button,.pick{min-height:44px;font:600 16px Inter,sans-serif;border-radius:999px;border:0;padding:10px 20px;cursor:pointer}
+.go{background:var(--pink);color:var(--bg)}
+.quiet{background:transparent;color:var(--ink);border:2px solid #F4F1FF55}
+.pick{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--gold);border:2px solid #FFD16688}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--soft);font-size:14px}
+.msg{font-size:14px;min-height:20px}.ok{color:#9BE7B0}.bad{color:#FF9DA8}
+img.sprite{image-rendering:pixelated;width:64px;height:120px}
+#preview{max-width:120px;max-height:120px;border:2px solid var(--ink);display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="row" style="gap:16px;align-items:flex-end">
+    <img class="sprite" alt="Luli en pixel art" src="data:image/png;base64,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">
+    <div>
+      <div class="muted" style="font-family:'Pixelify Sans',sans-serif;color:var(--pink)">Player 1 → Player 2</div>
+      <h1>Mandale algo a Yeye</h1>
+    </div>
+  </header>
+
+  <section class="box" id="setup" hidden>
+    <h2>Tu clave</h2>
+    <p class="muted" style="margin:0">Pegá la clave que guardaste como CLAVE_LULI en Supabase. Queda guardada solo en este teléfono.</p>
+    <input type="password" id="clave" autocomplete="off" placeholder="Tu clave">
+    <div class="row"><button class="go" id="saveKey">Guardar clave</button></div>
+    <div class="msg" id="keyMsg"></div>
+  </section>
+
+  <section class="box" id="last">
+    <h2>Lo último de Yeye</h2>
+    <div id="lastNote" class="muted">Cargando…</div>
+  </section>
+
+  <section class="box">
+    <h2>La nota de hoy</h2>
+    <textarea id="texto" maxlength="80" placeholder="Hoy pasé por la panadería y me acordé de vos"></textarea>
+    <div class="row" style="justify-content:space-between">
+      <label class="pick" for="foto">Elegir foto</label>
+      <input type="file" id="foto" accept="image/*" hidden>
+      <span class="muted" id="count">0 / 80</span>
+    </div>
+    <div class="row"><img id="preview" alt="Foto elegida"><button class="quiet" id="noFoto" hidden>Sacar foto</button></div>
+    <button class="go" id="send">Mandar</button>
+    <div class="msg" id="sendMsg"></div>
+  </section>
+
+  <section class="box">
+    <h2>Próximo encuentro</h2>
+    <p class="muted" style="margin:0" id="meetNow">Sin fecha: el widget cuenta para el aniversario.</p>
+    <input type="date" id="fecha">
+    <div class="row"><button class="go" id="saveMeet">Guardar fecha</button><button class="quiet" id="clearMeet">Sin fecha</button></div>
+    <div class="msg" id="meetMsg"></div>
+  </section>
+
+  <section class="box">
+    <h2>Guardar un recuerdo</h2>
+    <input type="text" id="recuerdo" maxlength="80" placeholder="Primer café juntas en Friedrichshain">
+    <button class="go" id="saveMem">Guardar recuerdo</button>
+    <div class="msg" id="memMsg"></div>
+  </section>
+
+  <button class="quiet" id="changeKey" style="align-self:center">Cambiar clave</button>
+</main>
+
+<script>
+{
+  const API = "https://yodvzsmgfiihtrjduuiz.supabase.co/functions/v1/p1p2";
+  const ME = "luli";
+  const $ = id => document.getElementById(id);
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+  let foto = null;
+
+  const say = (id, text, ok) => { const el = $(id); el.textContent = text; el.className = "msg " + (ok ? "ok" : "bad"); };
+  const key = () => store.get("p1p2_clave");
+  const showSetup = () => { $("setup").hidden = !!key(); };
+
+  async function post(body) {
+    if (!key()) { showSetup(); throw new Error("Primero guardá tu clave."); }
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json", "x-clave": key() }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new Error("La clave no coincide. Revisala con Cambiar clave.");
+    if (!r.ok) throw new Error(j.error || "No se pudo guardar. Probá de nuevo.");
+    return j;
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(API + "?para=" + ME);
+      const j = await r.json();
+      const n = j.nota, box = $("lastNote");
+      box.textContent = "";
+      if (!n) { box.textContent = "Todavía no te escribió."; }
+      else {
+        const when = new Date(n.creada).toLocaleString("es-AR", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+        const p = document.createElement("p"); p.style.margin = "0"; p.style.color = "var(--ink)"; p.textContent = n.texto || "Te mandó una foto";
+        const s = document.createElement("div"); s.className = "muted"; s.textContent = when;
+        box.append(s, p);
+        if (n.foto) { const im = document.createElement("img"); im.src = n.foto; im.alt = "Foto de Yeye"; im.style.cssText = "max-width:100%;border:2px solid var(--ink);margin-top:8px"; box.append(im); }
+      }
+      $("meetNow").textContent = j.encuentro ? "Fecha guardada: " + new Date(j.encuentro + "T12:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "Sin fecha: el widget cuenta para el aniversario.";
+      if (j.encuentro) $("fecha").value = j.encuentro;
+    } catch { $("lastNote").textContent = "No se pudo cargar. Revisá la conexión."; }
+  }
+
+  // la foto se achica a 1080 px y se pasa a JPG antes de subirla
+  function compress(file) {
+    return new Promise((ok, fail) => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 1080 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        let q = 0.82, url = c.toDataURL("image/jpeg", q);
+        while (url.length > 1_300_000 && q > 0.4) { q -= 0.1; url = c.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(img.src); ok(url);
+      };
+      img.onerror = () => fail(new Error("No pude leer esa foto."));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  $("texto").addEventListener("input", e => { $("count").textContent = e.target.value.length + " / 80"; });
+  $("foto").addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { foto = await compress(f); $("preview").src = foto; $("preview").style.display = "block"; $("noFoto").hidden = false; say("sendMsg", "Foto lista, " + Math.round(foto.length * 0.75 / 1024) + " KB", true); }
+    catch (err) { say("sendMsg", err.message, false); }
+  });
+  $("noFoto").addEventListener("click", () => { foto = null; $("foto").value = ""; $("preview").style.display = "none"; $("noFoto").hidden = true; say("sendMsg", "", true); });
+
+  $("send").addEventListener("click", async () => {
+    const texto = $("texto").value.trim();
+    if (!texto && !foto) { say("sendMsg", "Escribí algo o elegí una foto.", false); return; }
+    $("send").disabled = true; say("sendMsg", "Mandando…", true);
+    try {
+      await post({ tipo: "nota", texto, foto: foto ? foto.split(",")[1] : null });
+      $("texto").value = ""; $("count").textContent = "0 / 80"; $("noFoto").click();
+      say("sendMsg", "Mandado. Le llega al widget en 15 a 60 minutos.", true);
+    } catch (err) { say("sendMsg", err.message, false); }
+    $("send").disabled = false;
+  });
+
+  $("saveMeet").addEventListener("click", async () => {
+    const f = $("fecha").value;
+    if (!f) { say("meetMsg", "Elegí una fecha primero.", false); return; }
+    try { await post({ tipo: "encuentro", fecha: f }); say("meetMsg", "Fecha guardada. El contador pasa al viaje.", true); load(); } catch (err) { say("meetMsg", err.message, false); }
+  });
+  $("clearMeet").addEventListener("click", async () => {
+    try { await post({ tipo: "encuentro", fecha: null }); $("fecha").value = ""; say("meetMsg", "Listo, vuelve a contar para el aniversario.", true); load(); } catch (err) { say("meetMsg", err.message, false); }
+  });
+  $("saveMem").addEventListener("click", async () => {
+    const t = $("recuerdo").value.trim();
+    if (!t) { say("memMsg", "Escribí el recuerdo primero.", false); return; }
+    try { await post({ tipo: "recuerdo", texto: t }); $("recuerdo").value = ""; say("memMsg", "Recuerdo guardado.", true); } catch (err) { say("memMsg", err.message, false); }
+  });
+
+  $("saveKey").addEventListener("click", () => {
+    const k = $("clave").value.trim();
+    if (k.length < 12) { say("keyMsg", "Esa clave parece muy corta.", false); return; }
+    store.set("p1p2_clave", k); $("clave").value = ""; showSetup();
+  });
+  $("changeKey").addEventListener("click", () => { store.set("p1p2_clave", null); showSetup(); $("clave").focus(); });
+
+  showSetup(); load();
+}
+</script>
+</body>
+</html>
