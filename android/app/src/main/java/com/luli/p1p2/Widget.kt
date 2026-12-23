@@ -92,7 +92,8 @@ class P1P2Widget : GlanceAppWidget() {
             Pixel.sprite(context, R.drawable.perra, 4),
             if (cd.days == 0L) Pixel.sprite(context, R.drawable.hug, 2) else null,
         )
-        provideContent { Content(snap, foto, cd, art) }
+        val page = Store.page(context)
+        provideContent { Content(snap, foto, cd, art, page) }
     }
 }
 
@@ -100,7 +101,7 @@ class P1P2Widget : GlanceAppWidget() {
 private fun GlanceModifier.fitHeight(b: Bitmap, h: Int) = this.size((h * b.width / b.height).dp, h.dp)
 
 @Composable
-private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
+private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art, page: Int) {
     val size = LocalSize.current
     val today = LocalDate.now()
     val sent = snap?.mine(today) == true
@@ -166,42 +167,55 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
                 }
             }
             Spacer(GlanceModifier.height(10.dp))
-            // La caja de diálogo: tocarla abre la app para responder
-            Box(GlanceModifier.fillMaxWidth().defaultWeight().background(INK).padding(3.dp).clickable(open)) {
+            // La caja de diálogo con 3 páginas: notita, pregunta del día y recuerdo del día. La flechita pasa de una a otra
+            val next = actionRunCallback<NextAction>()
+            Box(GlanceModifier.fillMaxWidth().defaultWeight().background(INK).padding(3.dp)) {
                 Row(GlanceModifier.fillMaxSize().background(FACE).padding(10.dp)) {
                     Column(GlanceModifier.defaultWeight()) {
                         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(OTHER, style = txt(PINK, 13, bold = true, mono = true))
-                            Text("  " + (snap?.cuando() ?: ""), style = txt(SOFT, 12, mono = true))
+                            when (page) {
+                                0 -> {
+                                    Text(OTHER, style = txt(PINK, 13, bold = true, mono = true))
+                                    Text("  " + (snap?.cuando() ?: ""), style = txt(SOFT, 12, mono = true))
+                                }
+                                1 -> Text("Pregunta del día", style = txt(GOLD, 13, bold = true, mono = true))
+                                else -> Text("Un recuerdo", style = txt(GOLD, 13, bold = true, mono = true))
+                            }
                             Spacer(GlanceModifier.defaultWeight())
-                            Text("✎", style = txt(GOLD, 16, bold = true))
+                            Text(listOf(0, 1, 2).joinToString("") { if (it == page) "●" else "○" }, style = txt(GOLD, 9))
+                            Box(GlanceModifier.size(36.dp).clickable(next), contentAlignment = Alignment.Center) {
+                                Text("▶", style = txt(GOLD, 16, bold = true))
+                            }
+                            if (page == 0) Box(GlanceModifier.size(32.dp).clickable(open), contentAlignment = Alignment.Center) {
+                                Text("✎", style = txt(GOLD, 16, bold = true))
+                            }
                         }
                         Spacer(GlanceModifier.height(4.dp))
-                        Text(nota, style = txt(if (snap?.hayNota == true) INK else SOFT, 14), maxLines = 4)
+                        Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(open)) {
+                            when (page) {
+                                0 -> Text(nota, style = txt(if (snap?.hayNota == true) INK else SOFT, 14), maxLines = 4)
+                                1 -> {
+                                    val p = snap?.pregunta
+                                    if (p == null) Text("Todavía no llegó", style = txt(SOFT, 14))
+                                    else if (p.mia != null && p.suya != null) {
+                                        Text(p.texto, style = txt(SOFT, 12), maxLines = 2)
+                                        Text("$OTHER: ${p.suya}", style = txt(INK, 14), maxLines = 2)
+                                    } else {
+                                        Text(p.texto, style = txt(INK, 14), maxLines = 2)
+                                        Text(
+                                            when { p.contesto -> "$OTHER contestó · respondé para verla"; p.mia != null -> "Falta que conteste $OTHER"; else -> "Tocá para responder" },
+                                            style = txt(SOFT, 12), maxLines = 1,
+                                        )
+                                    }
+                                }
+                                else -> Text(snap?.recuerdoDelDia() ?: "Todavía no hay recuerdos. Guardá uno en la app.", style = txt(if (snap?.recuerdos.isNullOrEmpty()) SOFT else INK, 14), maxLines = 4)
+                            }
+                        }
                     }
-                    if (foto != null) {
+                    if (page == 0 && foto != null) {
                         Spacer(GlanceModifier.width(8.dp))
-                        Image(ImageProvider(foto), "Foto de $OTHER", GlanceModifier.size(84.dp), contentScale = ContentScale.Fit)
+                        Image(ImageProvider(foto), "Foto de $OTHER", GlanceModifier.size(84.dp).clickable(open), contentScale = ContentScale.Fit)
                     }
-                }
-            }
-            // Con más alto: la pregunta del día y el recuerdo del día
-            if (size.height >= 330.dp) {
-                val p = snap?.pregunta
-                if (p != null) {
-                    Spacer(GlanceModifier.height(8.dp))
-                    Column(GlanceModifier.fillMaxWidth().clickable(open)) {
-                        Text(
-                            "PREGUNTA DEL DÍA" + when { p.mia != null && p.suya != null -> ""; p.contesto -> " · $OTHER contestó"; else -> "" },
-                            style = txt(GOLD, 11, bold = true, mono = true),
-                        )
-                        Text(if (p.mia != null && p.suya != null) "$OTHER: ${p.suya}" else p.texto, style = txt(INK, 13), maxLines = 2)
-                    }
-                }
-                snap?.recuerdoDelDia()?.let { r ->
-                    Spacer(GlanceModifier.height(8.dp))
-                    Text("UN RECUERDO", style = txt(GOLD, 11, bold = true, mono = true))
-                    Text(r, style = txt(INK, 13), maxLines = 2)
                 }
             }
             Spacer(GlanceModifier.height(10.dp))
@@ -244,6 +258,14 @@ class HeartAction : ActionCallback {
                 Store.refresh(context)
             }
         }
+        P1P2Widget().updateAll(context)
+    }
+}
+
+// La flechita de la caja: pasa a la página siguiente
+class NextAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        withContext(Dispatchers.IO) { Store.nextPage(context) }
         P1P2Widget().updateAll(context)
     }
 }
