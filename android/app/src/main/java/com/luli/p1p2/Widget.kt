@@ -52,6 +52,7 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -61,6 +62,11 @@ private val INK = Color(0xFFF4F1FF)
 private val SOFT = Color(0xB3F4F1FF)
 private val PINK = Color(0xFFFF7AB0)
 private val GOLD = Color(0xFFFFD166)
+private val FADED = Color(0x59FF7AB0)
+
+// El \uFE0E pide el corazón como texto, así sale rosa y no como emoji rojo
+private const val HEART_FULL = "\u2665\uFE0E"
+private const val HEART_EMPTY = "\u2661\uFE0E"
 
 private fun txt(color: Color, size: Int, bold: Boolean = false, mono: Boolean = false) = TextStyle(
     color = ColorProvider(color),
@@ -160,8 +166,16 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art) {
             }
             Spacer(GlanceModifier.height(10.dp))
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val week = (6 downTo 0).joinToString(" ") { if (snap?.both(today.minusDays(it.toLong())) == true) "♥" else "♡" }
-                Text(week, style = txt(PINK, 15))
+                // La semana va de lunes a domingo; los días que todavía no llegaron van más tenues
+                val monday = today.with(DayOfWeek.MONDAY)
+                listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { k, letra ->
+                    val day = monday.plusDays(k.toLong())
+                    val both = !day.isAfter(today) && snap?.both(day) == true
+                    Column(GlanceModifier.width(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (both) HEART_FULL else HEART_EMPTY, style = txt(if (day.isAfter(today)) FADED else PINK, 15))
+                        Text(letra, style = txt(SOFT, 11))
+                    }
+                }
                 Spacer(GlanceModifier.defaultWeight())
                 Pill(sent, heart)
             }
@@ -175,7 +189,7 @@ private fun Pill(sent: Boolean, action: Action) {
         GlanceModifier.background(PINK).cornerRadius(20.dp).padding(horizontal = 16.dp, vertical = 8.dp).clickable(action),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (sent) "♥ Te pensé" else "♡ Te pienso", style = txt(NIGHT, 14, bold = true))
+        Text(if (sent) "$HEART_FULL Te pensé" else "$HEART_EMPTY Te pienso", style = txt(NIGHT, 14, bold = true))
     }
 }
 

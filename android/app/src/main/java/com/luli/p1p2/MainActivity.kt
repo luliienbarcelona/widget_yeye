@@ -184,7 +184,7 @@ private fun App() {
                     }
                 },
                 colors = pinkButton,
-            ) { Text(if (on) "♥ Te pensé hoy" else "♡ Te pienso", fontWeight = FontWeight.Bold) }
+            ) { Text(if (on) "\u2665\uFE0E Te pensé hoy" else "\u2661\uFE0E Te pienso", fontWeight = FontWeight.Bold) }
         }
 
         Section("La nota de hoy") {
