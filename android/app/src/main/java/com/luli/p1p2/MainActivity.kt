@@ -56,7 +56,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -120,7 +119,7 @@ private fun App() {
                 withContext(Dispatchers.IO) { block(); Store.refresh(ctx) }
                 snap = Store.load(ctx)
                 foto = Store.photo(ctx)
-                P1P2Widget().updateAll(ctx)
+                Ui.refresh(ctx)
                 onOk()
                 ok
             } catch (e: Exception) {

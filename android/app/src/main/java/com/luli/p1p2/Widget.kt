@@ -22,7 +22,11 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
+import androidx.compose.runtime.remember
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -81,6 +85,17 @@ class P1P2Widget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        provideContent {
+            // Cada vez que cambia VER se vuelve a leer todo: la notita nueva, la página, el corazón
+            val ver = currentState(VER) ?: 0L
+            val v = remember(ver) { build(context) }
+            Content(v.snap, v.foto, v.cd, v.art, v.page)
+        }
+    }
+
+    private class View(val snap: Snapshot?, val foto: Bitmap?, val cd: Countdown, val art: Art, val page: Int)
+
+    private fun build(context: Context): View {
         val snap = Store.load(context)
         val foto = Store.photo(context)
         val cd = countdown(snap)
@@ -92,8 +107,20 @@ class P1P2Widget : GlanceAppWidget() {
             Pixel.sprite(context, R.drawable.perra, 4),
             if (cd.days == 0L) Pixel.sprite(context, R.drawable.hug, 2) else null,
         )
-        val page = Store.page(context)
-        provideContent { Content(snap, foto, cd, art, page) }
+        return View(snap, foto, cd, art, Store.page(context))
+    }
+}
+
+private val VER = longPreferencesKey("ver")
+
+// Redibuja todos los widgets con lo último guardado
+object Ui {
+    suspend fun refresh(ctx: Context) {
+        val ids = GlanceAppWidgetManager(ctx).getGlanceIds(P1P2Widget::class.java)
+        for (id in ids) {
+            updateAppWidgetState(ctx, id) { it[VER] = System.nanoTime() }
+            P1P2Widget().update(ctx, id)
+        }
     }
 }
 
@@ -161,7 +188,7 @@ private fun Content(snap: Snapshot?, foto: Bitmap?, cd: Countdown, art: Art, pag
                     }
                     Spacer(GlanceModifier.height(4.dp))
                     // Racha, la hora de Luli y su estado
-                    Text("🔥 ${snap?.racha ?: 0} seguidas", style = txt(SOFT, 12))
+                    Text("🔥 " + (snap?.racha ?: 0) + if (snap?.racha == 1) " día seguido" else " seguidas", style = txt(SOFT, 12))
                     snap?.hora()?.let { Text("🕐 $it allá", style = txt(SOFT, 12)) }
                     snap?.estadoTxt()?.let { Text(it, style = txt(SOFT, 12), maxLines = 1) }
                 }
@@ -258,7 +285,7 @@ class HeartAction : ActionCallback {
                 Store.refresh(context)
             }
         }
-        P1P2Widget().updateAll(context)
+        Ui.refresh(context)
     }
 }
 
@@ -266,7 +293,7 @@ class HeartAction : ActionCallback {
 class NextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         withContext(Dispatchers.IO) { Store.nextPage(context) }
-        P1P2Widget().updateAll(context)
+        Ui.refresh(context)
     }
 }
 
@@ -284,7 +311,7 @@ class P1P2Receiver : GlanceAppWidgetReceiver() {
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result = try {
         withContext(Dispatchers.IO) { Store.refresh(applicationContext) }
-        P1P2Widget().updateAll(applicationContext)
+        Ui.refresh(applicationContext)
         Result.success()
     } catch (e: Exception) {
         Result.retry()

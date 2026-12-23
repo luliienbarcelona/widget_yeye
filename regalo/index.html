@@ -54,7 +54,6 @@ h1{font-family:"Press Start 2P",monospace;font-size:22px;line-height:1.5;color:v
 #install{display:none;margin-top:26px}
 #install.show{display:block;animation:rise .6s ease-out}
 .dl{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;background:var(--pink);color:var(--night);font-family:"Press Start 2P",monospace;font-size:13px;text-decoration:none;border:0;box-shadow:4px 4px 0 var(--drop);margin:0 0 20px}
-.dl:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--drop)}
 .dl.off{background:#F4F1FF33;color:var(--soft);box-shadow:none;pointer-events:none}
 .steps{counter-reset:s;list-style:none;padding:0;margin:0}
 .steps li{counter-increment:s;position:relative;padding:0 0 14px 40px;font-size:16px;line-height:1.5}
@@ -108,10 +107,10 @@ h1{font-family:"Press Start 2P",monospace;font-size:22px;line-height:1.5;color:v
     </div>
 
     <div id="install">
-      <a class="dl" id="dl" href="#" download>♥ DESCARGAR ESPOSAS</a>
+      <div class="dl" role="note">♥ TE LA MANDÉ POR WHATSAPP</div>
       <ol class="steps">
-        <li>Tocá <b>Descargar Esposas</b> y esperá que se baje.</li>
-        <li>Abrí el archivo <b>Esposas.apk</b> desde la notificación o desde Descargas. Si el teléfono te dice que no deja instalar apps de esta fuente, tocá <b>Configuración</b>, activá <b>Permitir de esta fuente</b> y volvé.</li>
+        <li>Buscá en nuestro chat de WhatsApp el archivo <b>Esposas.apk</b> que te mandé y tocalo para que se baje.</li>
+        <li>Tocalo de nuevo para abrirlo. Si el teléfono te dice que no deja instalar apps de esta fuente, tocá <b>Configuración</b>, activá <b>Permitir de esta fuente</b> y volvé.</li>
         <li>Tocá <b>Instalar</b>. Si Play Protect dice que no conoce la app, tocá <b>Más detalles</b> y después <b>Instalar de todas formas</b>: es nuestra, la hice yo.</li>
         <li>Abrí <b>Esposas</b> y aceptá las notificaciones, así te aviso cuando te escribo.</li>
         <li>Para el widget: mantené apretado un lugar vacío de tu pantalla de inicio, tocá <b>Widgets</b>, buscá <b>Esposas</b> y arrastralo donde quieras. Si lo agrandás, aparezco yo con los perritos.</li>
@@ -130,8 +129,6 @@ const CARTA = [
   "Es un widget para tu pantalla: ahí te llegan mis notitas y mis fotos, vemos cuántos días faltan para vernos, nos contestamos la pregunta del día y nos mandamos un \"te pienso\" con un toque.",
 ];
 const FIRMA = "Te amo, Luli ♥";
-// La APK sale de GitHub. Mientras no esté el link directo, el botón queda apagado
-const APK = "";
 
 const $ = id => document.getElementById(id);
 const gift = $("gift"), typed = $("typed");
@@ -184,8 +181,6 @@ gift.addEventListener("click", () => {
 });
 $("skip").addEventListener("click", finish);
 
-const dl = $("dl");
-if (APK) dl.href = APK; else { dl.classList.add("off"); dl.textContent = "PRONTO ♥"; }
 
 // Nieve de 8 bits
 const cv = $("snow"), cx = cv.getContext("2d");
