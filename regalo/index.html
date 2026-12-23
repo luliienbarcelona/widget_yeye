@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un regalo para vos</title>
+<meta name="theme-color" content="#1B1840">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23FF7AB0' d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#1B1840;--face:#2A2563;--ink:#F4F1FF;--soft:#F4F1FFB3;--pink:#FF7AB0;--gold:#FFD166;--drop:#0B0920}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--night);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden}
+canvas#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:40px 20px 60px;min-height:100svh;display:flex;flex-direction:column;align-items:center}
+.px{image-rendering:pixelated;image-rendering:crisp-edges}
+.tag{font-family:"Press Start 2P",monospace;font-size:10px;color:var(--pink);letter-spacing:1px;margin:0 0 18px}
+h1{font-family:"Press Start 2P",monospace;font-size:22px;line-height:1.5;color:var(--gold);text-align:center;margin:0 0 6px;text-shadow:3px 3px 0 #E0457F}
+.sub{font-size:17px;color:var(--ink);text-align:center;margin:0 0 28px}
+
+/* el regalo */
+#gift{appearance:none;border:0;background:none;padding:0;cursor:pointer;position:relative;width:208px;height:208px;margin:8px 0 6px}
+#gift svg{position:absolute;left:0;width:208px;overflow:visible}
+#box{bottom:0;height:136px}
+#lid{bottom:120px;height:88px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .6s .5s}
+#gift.wiggle{animation:wiggle 2.4s infinite}
+@keyframes wiggle{0%,70%,100%{transform:rotate(0)}74%{transform:rotate(-5deg)}78%{transform:rotate(5deg)}82%{transform:rotate(-4deg)}86%{transform:rotate(3deg)}90%{transform:rotate(0)}}
+#gift.open{animation:none;cursor:default}
+#gift.open #lid{transform:translate(70px,-120px) rotate(28deg);opacity:0}
+.hint{font-family:"Press Start 2P",monospace;font-size:11px;line-height:1.8;color:var(--ink);text-align:center;margin:18px 0 0;animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.crew{display:flex;align-items:flex-end;gap:10px;margin-top:34px}
+.crew img{height:auto}
+
+/* corazones que salen del regalo */
+.heart{position:fixed;width:21px;height:18px;pointer-events:none;z-index:5;animation:fly 1.6s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.6);opacity:0}}
+
+/* la carta, como caja de diálogo de RPG */
+#letter{display:none;width:100%;margin-top:6px}
+#letter.show{display:block;animation:rise .8s cubic-bezier(.2,1.2,.4,1)}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+.dialog{position:relative;background:var(--face);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--drop);padding:22px 20px 20px}
+.hug{display:block;margin:-6px auto 14px;width:89px;height:191px}
+.dialog h2{font-family:"Press Start 2P",monospace;font-size:13px;line-height:1.7;color:var(--gold);margin:0 0 14px}
+.dialog p{font-size:17px;line-height:1.55;margin:0 0 14px}
+.dialog .firma{color:var(--pink);font-weight:700;text-align:right;margin:4px 0 0}
+#typed{min-height:1em}
+.caret{display:inline-block;width:9px;height:17px;background:var(--gold);vertical-align:-2px;margin-left:2px;animation:blink .8s steps(2) infinite}
+.skip{display:block;margin:10px auto 0;background:none;border:0;color:var(--soft);font-size:14px;text-decoration:underline;cursor:pointer}
+
+#install{display:none;margin-top:26px}
+#install.show{display:block;animation:rise .6s ease-out}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;background:var(--pink);color:var(--night);font-family:"Press Start 2P",monospace;font-size:13px;text-decoration:none;border:0;box-shadow:4px 4px 0 var(--drop);margin:0 0 20px}
+.dl:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--drop)}
+.dl.off{background:#F4F1FF33;color:var(--soft);box-shadow:none;pointer-events:none}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px;font-size:16px;line-height:1.5}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;background:var(--gold);color:var(--night);font-family:"Press Start 2P",monospace;font-size:11px;display:flex;align-items:center;justify-content:center}
+.steps b{color:var(--gold)}
+.note{font-size:14px;color:var(--soft);margin:4px 0 0}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <p class="tag">PLAYER 1 → PLAYER 2</p>
+  <h1>FELIZ<br>NAVIDAD</h1>
+  <p class="sub">mi amor</p>
+
+  <button id="gift" class="wiggle" aria-label="Abrir el regalo">
+    <!-- caja: 13 x 8 pixeles de 16 pt -->
+    <svg id="box" viewBox="0 0 13 8.5" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="12" height="8" fill="#0B0920"/>
+      <rect x="0" y="0" width="12" height="8" fill="#FF7AB0"/>
+      <rect x="0" y="0" width="12" height="1" fill="#E0457F"/>
+      <rect x="10.5" y="1" width="1.5" height="7" fill="#E0457F"/>
+      <rect x="5" y="0" width="2" height="8" fill="#FFD166"/>
+      <rect x="6.5" y="0" width=".5" height="8" fill="#E0A93A"/>
+    </svg>
+    <!-- tapa con moño -->
+    <svg id="lid" viewBox="0 0 13 5.5" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="2.5" y="0" width="2" height="1" fill="#FFD166"/><rect x="7.5" y="0" width="2" height="1" fill="#FFD166"/>
+      <rect x="1.5" y="1" width="1" height="1" fill="#FFD166"/><rect x="4.5" y="1" width="1" height="1" fill="#FFD166"/><rect x="6.5" y="1" width="1" height="1" fill="#FFD166"/><rect x="9.5" y="1" width="1" height="1" fill="#FFD166"/>
+      <rect x="2.5" y="1" width="2" height="1" fill="#E0457F"/><rect x="7.5" y="1" width="2" height="1" fill="#E0457F"/>
+      <rect x="2.5" y="2" width="3" height="1" fill="#FFD166"/><rect x="5.5" y="2" width="1" height="1" fill="#E0A93A"/><rect x="6.5" y="2" width="3" height="1" fill="#FFD166"/>
+      <rect x="0" y="3" width="13" height="2.5" fill="#FF7AB0"/>
+      <rect x="0" y="4.5" width="13" height="1" fill="#E0457F"/>
+      <rect x="5.5" y="3" width="2" height="2.5" fill="#FFD166"/>
+    </svg>
+  </button>
+  <p class="hint" id="hint">TOCÁ EL REGALO<br>PARA ABRIRLO</p>
+
+  <div class="crew" id="crew">
+    <img class="px" src="ben.png" width="54" height="60" alt="Ben">
+    <img class="px" src="luli.png" width="64" height="120" alt="Luli">
+    <img class="px" src="perra.png" width="52" height="58" alt="La perrita">
+  </div>
+
+  <section id="letter" aria-live="polite">
+    <div class="dialog">
+      <img class="hug px" src="hug.png" alt="Luli y Yeye abrazadas">
+      <h2>PARA YEYE ♥</h2>
+      <div id="typed"></div>
+      <button class="skip" id="skip">Mostrar todo</button>
+    </div>
+
+    <div id="install">
+      <a class="dl" id="dl" href="#" download>♥ DESCARGAR ESPOSAS</a>
+      <ol class="steps">
+        <li>Tocá <b>Descargar Esposas</b> y esperá que se baje.</li>
+        <li>Abrí el archivo <b>Esposas.apk</b> desde la notificación o desde Descargas. Si el teléfono te dice que no deja instalar apps de esta fuente, tocá <b>Configuración</b>, activá <b>Permitir de esta fuente</b> y volvé.</li>
+        <li>Tocá <b>Instalar</b>. Si Play Protect dice que no conoce la app, tocá <b>Más detalles</b> y después <b>Instalar de todas formas</b>: es nuestra, la hice yo.</li>
+        <li>Abrí <b>Esposas</b> y aceptá las notificaciones, así te aviso cuando te escribo.</li>
+        <li>Para el widget: mantené apretado un lugar vacío de tu pantalla de inicio, tocá <b>Widgets</b>, buscá <b>Esposas</b> y arrastralo donde quieras. Si lo agrandás, aparezco yo con los perritos.</li>
+      </ol>
+      <p class="note">Tocá la notita del widget para contestarme, y el corazón para decirme que me pensaste.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// La carta. Cada párrafo se escribe como en un juego de rol
+const CARTA = [
+  "Feliz Navidad, mi amor.",
+  "Te prometo que esta es la última Navidad que pasamos separadas. La próxima la pasamos juntas, en casa, con Ben y la perrita durmiendo entre las dos.",
+  "Mientras tanto, la distancia siempre me inspira a sacar mi lado más creativo. Así que esta vez te armé algo para tenerme cerquita todos los días: Esposas.",
+  "Es un widget para tu pantalla: ahí te llegan mis notitas y mis fotos, vemos cuántos días faltan para vernos, nos contestamos la pregunta del día y nos mandamos un \"te pienso\" con un toque.",
+];
+const FIRMA = "Te amo, Luli ♥";
+// La APK sale de GitHub. Mientras no esté el link directo, el botón queda apagado
+const APK = "";
+
+const $ = id => document.getElementById(id);
+const gift = $("gift"), typed = $("typed");
+let opened = false, done = false, timer = null;
+
+function burst(){
+  const r = gift.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 3;
+  for (let i = 0; i < 14; i++) {
+    const h = document.createElement("div"), a = Math.random() * Math.PI - Math.PI, d = 90 + Math.random() * 140;
+    h.className = "heart";
+    h.innerHTML = '<svg viewBox="0 0 7 6" width="21" height="18" shape-rendering="crispEdges"><path fill="' + (i % 3 ? "#FF7AB0" : "#FFD166") + '" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>';
+    h.style.left = cx + "px"; h.style.top = cy + "px";
+    h.style.setProperty("--dx", Math.cos(a) * d + "px"); h.style.setProperty("--dy", Math.sin(a) * d - 40 + "px");
+    h.style.animationDelay = Math.random() * .25 + "s";
+    document.body.append(h); setTimeout(() => h.remove(), 2000);
+  }
+}
+
+function finish(){
+  if (done) return; done = true; clearTimeout(timer);
+  typed.innerHTML = "";
+  for (const t of CARTA) { const p = document.createElement("p"); p.textContent = t; typed.append(p); }
+  const f = document.createElement("p"); f.className = "firma"; f.textContent = FIRMA; typed.append(f);
+  $("skip").style.display = "none";
+  $("install").classList.add("show");
+}
+
+function type(){
+  let pi = 0, ci = 0, p = null;
+  const caret = document.createElement("span"); caret.className = "caret";
+  const step = () => {
+    if (done) return;
+    if (pi >= CARTA.length) { caret.remove(); finish(); return; }
+    if (!p) { p = document.createElement("p"); typed.append(p); }
+    const text = CARTA[pi];
+    p.textContent = text.slice(0, ++ci); p.append(caret);
+    if (ci >= text.length) { pi++; ci = 0; p = null; timer = setTimeout(step, 450); }
+    else timer = setTimeout(step, /[.,:]/.test(text[ci - 1]) ? 160 : 28);
+  };
+  step();
+}
+
+gift.addEventListener("click", () => {
+  if (opened) return; opened = true;
+  gift.classList.remove("wiggle"); gift.classList.add("open");
+  gift.setAttribute("aria-label", "Regalo abierto");
+  $("hint").style.display = "none"; $("crew").style.display = "none";
+  burst();
+  setTimeout(() => { $("letter").classList.add("show"); $("letter").scrollIntoView({ behavior: "smooth", block: "start" }); type(); }, 700);
+});
+$("skip").addEventListener("click", finish);
+
+const dl = $("dl");
+if (APK) dl.href = APK; else { dl.classList.add("off"); dl.textContent = "PRONTO ♥"; }
+
+// Nieve de 8 bits
+const cv = $("snow"), cx = cv.getContext("2d");
+let W, H, flakes = [];
+function size(){ W = cv.width = innerWidth; H = cv.height = innerHeight;
+  flakes = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() < .25 ? 4 : 2, v: .3 + Math.random() * .8, w: Math.random() * 6 })); }
+size(); addEventListener("resize", size);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+(function loop(t){
+  cx.clearRect(0, 0, W, H);
+  for (const f of flakes) {
+    if (!still) { f.y += f.v; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } }
+    cx.fillStyle = f.s > 2 ? "#F4F1FFCC" : "#F4F1FF66";
+    cx.fillRect(Math.round(f.x + Math.sin(t / 1400 + f.w) * 6), Math.round(f.y), f.s, f.s);
+  }
+  if (!still) requestAnimationFrame(loop);
+})(0);
+</script>
+</body>
+</html>
