@@ -115,6 +115,10 @@ object Store {
 
     fun load(ctx: Context): Snapshot? = prefs(ctx).getString("data", null)?.let { runCatching { parse(it) }.getOrNull() }
 
+    // La página de la caja del widget: 0 notita, 1 pregunta, 2 recuerdo
+    fun page(ctx: Context) = prefs(ctx).getInt("page", 0)
+    fun nextPage(ctx: Context) { prefs(ctx).edit().putInt("page", (page(ctx) + 1) % 3).commit() }
+
     fun photo(ctx: Context): Bitmap? = photoFile(ctx).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 
     fun parse(s: String): Snapshot {
@@ -152,7 +156,7 @@ object Store {
         val visto = p.getString("visto", null)
         if (snap.creada != null && snap.creada != visto) {
             if (visto != null || p.getBoolean("iniciado", false)) Aviso.nota(ctx, snap)
-            p.edit().putString("visto", snap.creada).apply()
+            p.edit().putString("visto", snap.creada).putInt("page", 0).apply()   // notita nueva: se ve primero
         }
         p.edit().putString("data", body).putBoolean("iniciado", true).commit()
         val f = photoFile(ctx)
