@@ -233,7 +233,7 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
     if (k.length < 12) { say("keyMsg", "Esa clave parece muy corta.", false); return; }
     store.set("p1p2_clave", k); $("clave").value = ""; showSetup();
   });
-  $("changeKey").addEventListener("click", () => { store.set("p1p2_clave", null); showSetup(); $("clave").focus(); });
+  $("changeKey").addEventListener("click", () => { $("setup").hidden = false; $("setup").scrollIntoView({ behavior: "smooth", block: "center" }); $("clave").focus(); });
 
   // Estado rápido
   $("estados").innerHTML = ESTADOS.map(([id, txt]) => '<button class="chip" data-id="' + id + '">' + txt + "</button>").join("");
@@ -257,7 +257,7 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
   // Álbum
   let albumBusy = false;
   async function album(more) {
-    if (!key()) { showSetup(); return; }
+    if (!key()) { showSetup(); say("albumMsg", "Primero poné tu clave arriba de todo y tocá Guardar clave.", false); $("setup").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (albumBusy) return;
     albumBusy = true;
     const btn = more ? $("moreAlbum") : $("openAlbum"), label = btn.textContent;
