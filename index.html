@@ -255,30 +255,46 @@ img.sprite{image-rendering:pixelated;width:64px;height:120px}
   });
 
   // Álbum
-  async function album() {
+  let albumBusy = false;
+  async function album(more) {
     if (!key()) { showSetup(); return; }
-    say("albumMsg", "Cargando…", true);
+    if (albumBusy) return;
+    albumBusy = true;
+    const btn = more ? $("moreAlbum") : $("openAlbum"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Cargando…";
+    say("albumMsg", "", true);
+    if (!more) { albumAntes = null; $("album").textContent = ""; }
+    // Si el servidor tarda más de 20 segundos, cortamos y avisamos
+    const ctl = new AbortController(), corte = setTimeout(() => ctl.abort(), 20000);
     try {
-      const r = await fetch(API + "?album=1" + (albumAntes ? "&antes=" + encodeURIComponent(albumAntes) : ""), { headers: { "x-clave": key() } });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "No se pudo cargar");
-      for (const n of j.items) {
+      const r = await fetch(API + "?album=1" + (albumAntes ? "&antes=" + encodeURIComponent(albumAntes) : "") + "&t=" + Date.now(), { headers: { "x-clave": key() }, signal: ctl.signal, cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(r.status === 401 ? "La clave guardada no coincide. Tocá Cambiar clave y volvé a ponerla." : (j.error || "El servidor respondió con un error (" + r.status + ")."));
+      for (const n of j.items || []) {
         const f = document.createElement("figure");
-        if (n.foto) { const im = document.createElement("img"); im.src = n.foto; im.alt = "Foto"; im.loading = "lazy"; f.append(im); }
+        if (n.foto) { const im = document.createElement("img"); im.src = n.foto; im.alt = "Foto"; im.loading = "lazy"; im.onerror = () => im.remove(); f.append(im); }
         const c = document.createElement("figcaption");
         const w = document.createElement("div"); w.className = "who-" + n.autora;
         w.textContent = (n.autora === "luli" ? "Luli" : "Yeye") + " · " + new Date(n.creada).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
         const t = document.createElement("div"); t.textContent = n.texto || "";
         c.append(w, t); f.append(c); $("album").append(f);
       }
-      albumAntes = j.items.length ? j.items[j.items.length - 1].creada : albumAntes;
-      $("moreAlbum").hidden = j.items.length < 30;
-      $("openAlbum").hidden = true;
-      say("albumMsg", j.items.length || $("album").children.length ? "" : "Todavía no hay notitas.", true);
-    } catch (err) { say("albumMsg", err.message, false); }
+      const items = j.items || [];
+      albumAntes = items.length ? items[items.length - 1].creada : albumAntes;
+      $("moreAlbum").hidden = items.length < 30;
+      say("albumMsg", $("album").children.length ? "" : "Todavía no hay notitas.", true);
+      if (!more) btn.textContent = "Actualizar álbum";
+    } catch (err) {
+      say("albumMsg", err.name === "AbortError" ? "El servidor tardó demasiado. Probá de nuevo en un ratito." : (err.message || "No se pudo cargar el álbum."), false);
+      if (!more) btn.textContent = label;
+      $("albumMsg").scrollIntoView({ behavior: "smooth", block: "center" });
+    } finally {
+      clearTimeout(corte); btn.disabled = false; albumBusy = false;
+      if (more) btn.textContent = "Ver más";
+    }
   }
-  $("openAlbum").addEventListener("click", album);
-  $("moreAlbum").addEventListener("click", album);
+  $("openAlbum").addEventListener("click", () => album(false));
+  $("moreAlbum").addEventListener("click", () => album(true));
 
   // Avisa la zona horaria de este teléfono, para que Yeye vea qué hora es acá
   if (key()) { try { post({ tipo: "zona", zona: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => {}); } catch {} }
